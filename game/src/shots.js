@@ -26,9 +26,9 @@ export function autopilot(run, style = 'careful') {
       flame = f;
     }
   }
-  // Hysteresis: once hot, the careful pilot stays out until it has cooled right down.
-  if (run.heat > (style === 'greedy' ? 0.99 : 0.62)) run.pilotCooling = true;
-  if (run.heat < 0.3) run.pilotCooling = false;
+  // Hysteresis: the careful pilot rides x5 to earn a glow, then stays out until it has cooled down.
+  if (run.heat > (style === 'greedy' ? 0.99 : 0.84)) run.pilotCooling = true;
+  if (run.heat < 0.45) run.pilotCooling = false;
   if (flame) {
     const want = run.pilotCooling ? flame.warm + 90 : flame.core + MOTH.hit + 44;
     const dx = m.x - flame.x;

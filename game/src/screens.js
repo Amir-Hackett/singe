@@ -19,8 +19,20 @@ export function drawHud(ctx, run, clock) {
   big(ctx, score, 32, 90, 60, 'left', '#ffffff', '#ff8a1f');
   ctx.font = `900 60px ${FONT}`;
   const sw = ctx.measureText(score).width;
-  const mult = multiplier(run.heat);
-  badge(ctx, Math.max(200, 32 + sw + 52), 70, 38, `x${mult}`, mult >= 4 ? '#ff5a1f' : mult >= 2 ? '#ff9a1f' : '#9a6bd6');
+  const mult = multiplier(run.heat, run.glow);
+  const bx0 = Math.max(200, 32 + sw + 52);
+  badge(ctx, bx0, 70, 38, `x${mult}`, mult >= 4 ? '#ff5a1f' : mult >= 2 ? '#ff9a1f' : '#9a6bd6');
+  // Glow earned: one small flame per glow, beside the multiplier it props up.
+  for (let i = 0; i < run.glow; i++) {
+    const gx = bx0 + 62 + i * 30;
+    ctx.save();
+    ctx.shadowColor = '#ffe35c';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffe35c';
+    flamePath(ctx, { x: gx, y: 80, r: 11 }, { x: gx, y: 52, r: 3 });
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Seconds left.
   const left = Math.max(0, Math.ceil(RUN_SECONDS - run.t - 1e-9));
@@ -87,26 +99,27 @@ export function drawHud(ctx, run, clock) {
 
 import { SKY } from './moth.js';
 import { HAZARD_KINDS } from './hazards.js';
-import { MAX_MULT, multiplier } from './scoring.js';
+import { GLOW, MAX_MULT, multiplier } from './scoring.js';
 import { PHASES } from './phases.js';
 import { LIVES, RUN_SECONDS } from './run.js';
-import { drawFlame, drawMoth, drawWorld, flamePath } from './render.js';
+import { drawFlame, drawMoth, drawNight, drawWorld, flamePath } from './render.js';
 
 /** The title: the game running behind, the moth huge beside its flame, the name in fire, the hook and the one key. */
 export function drawTitle(ctx, attract, clock, best) {
-  drawWorld(ctx, attract, clock, { hideMoth: true, hidePopups: true });
+  // A clean, glowing night: the game's own sky, lifted with a wide violet-magenta glow out to the corners.
+  drawNight(ctx, { t: 6 }, clock);
   ctx.save();
-  ctx.fillStyle = 'rgba(30,0,50,0.45)';
+  ctx.globalCompositeOperation = 'lighter';
+  const sky = ctx.createRadialGradient(640, 300, 60, 640, 360, 900);
+  sky.addColorStop(0, 'rgba(150,40,170,0.55)');
+  sky.addColorStop(0.55, 'rgba(110,30,150,0.35)');
+  sky.addColorStop(1, 'rgba(90,20,140,0.3)');
+  ctx.fillStyle = sky;
   ctx.fillRect(0, 0, SKY.w, SKY.h);
-  const shade = ctx.createLinearGradient(0, 0, 0, 320);
-  shade.addColorStop(0, 'rgba(24,0,44,0.82)');
-  shade.addColorStop(0.75, 'rgba(24,0,44,0.62)');
-  shade.addColorStop(1, 'rgba(24,0,44,0)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, SKY.w, 320);
+  ctx.globalCompositeOperation = 'source-over';
 
   // The hero moment: the moth, huge, basking at a candle.
-  const hero = { kind: 'flame', x: 905, y: 452, big: false, core: 64, warm: 230, age: 5, life: 1e9, seed: 3 };
+  const hero = { kind: 'flame', x: 965, y: 470, big: false, core: 64, warm: 230, age: 5, life: 1e9, seed: 3 };
   const pool = ctx.createRadialGradient(hero.x, hero.y, 10, hero.x, hero.y, 520);
   pool.addColorStop(0, 'rgba(255,160,60,0.55)');
   pool.addColorStop(0.4, 'rgba(255,80,60,0.2)');
@@ -123,14 +136,10 @@ export function drawTitle(ctx, attract, clock, best) {
   ctx.arc(hero.x, hero.y, hero.warm, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.save();
-  ctx.translate(hero.x, hero.y);
-  ctx.scale(1, 1);
-  ctx.translate(-hero.x, -hero.y);
   drawFlame(ctx, hero, clock);
-  ctx.restore();
+  // The trade, told without words: delighted and a little worried, the wing nearest the flame starting to singe.
   const bob = Math.sin(clock * 2.2) * 8;
-  drawMoth(ctx, 560, 470 + bob, 3.5, { flap: clock * 9, tilt: 0.12, mood: 'bask', heat: 0.42, lookX: 1, lookY: 0 });
+  drawMoth(ctx, 515, 488 + bob, 3.7, { flap: 1.3, tilt: 0.1, mood: 'hot', heat: 0.5, lookX: 0.9, lookY: 0.1, hotSide: 1, singe: 0.75 });
 
   // Popup from the hero moment: the idea paying off.
   ctx.textAlign = 'center';
@@ -146,19 +155,18 @@ export function drawTitle(ctx, attract, clock, best) {
   ctx.shadowBlur = 0;
 
   // The name, in fire.
-  fireTitle(ctx, 'SINGE', SKY.w / 2, 168, 172, clock);
+  fireTitle(ctx, 'SINGE', SKY.w / 2, 182, 160, clock);
   ctx.textAlign = 'center';
-  ctx.font = `900 30px ${FONT}`;
+  ctx.font = `900 29px ${FONT}`;
   ctx.lineWidth = 8;
   ctx.strokeStyle = '#1a0630';
   const hook = 'FLY CLOSE TO THE FLAME. HEAT MULTIPLIES YOUR SCORE.';
-  ctx.strokeText(hook, SKY.w / 2, 226);
+  ctx.strokeText(hook, SKY.w / 2, 234);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(hook, SKY.w / 2, 226);
-  ctx.font = `900 30px ${FONT}`;
-  ctx.strokeText('TOO MUCH HEAT AND YOU BURN.', SKY.w / 2, 266);
+  ctx.fillText(hook, SKY.w / 2, 234);
+  ctx.strokeText('TOO MUCH HEAT AND YOU BURN.', SKY.w / 2, 271);
   ctx.fillStyle = '#ff6a3d';
-  ctx.fillText('TOO MUCH HEAT AND YOU BURN.', SKY.w / 2, 266);
+  ctx.fillText('TOO MUCH HEAT AND YOU BURN.', SKY.w / 2, 271);
 
   // The one key prompt.
   const on = Math.floor(clock * 2.2) % 2 === 0;
@@ -182,22 +190,21 @@ export function drawTitle(ctx, attract, clock, best) {
 
 /** Game over: the frozen last moment, what ended it, this run's story in tiles, a rank and the restart key. */
 export function drawGameOver(ctx, run, clock) {
-  drawWorld(ctx, run, clock, { still: true, hidePopups: true });
-  drawHud(ctx, run, clock);
+  drawWorld(ctx, run, clock, { still: true, hidePopups: true, hideMoth: true });
   ctx.save();
   ctx.fillStyle = 'rgba(22,0,40,0.66)';
   ctx.fillRect(0, 0, SKY.w, SKY.h);
   const survived = run.lives > 0;
   const head = survived ? 'YOU SURVIVED THE NIGHT' : run.cause;
-  big(ctx, head, SKY.w / 2, 140, survived ? 64 : 84, 'center', '#ffffff', survived ? '#7dffd8' : causeColor(run.cause));
-  label(ctx, survived ? "TIME'S UP: 60 SECONDS FLOWN" : `WHAT ENDED IT, AT ${run.t.toFixed(1)} SECONDS`, SKY.w / 2, 190, 'center', '#ffcf8a');
+  big(ctx, head, SKY.w / 2, 120, survived ? 64 : 84, 'center', '#ffffff', survived ? '#7dffd8' : causeColor(run.cause));
+  label(ctx, endLine(run), SKY.w / 2, 180, 'center', '#ffcf8a');
 
   const rank = rankOf(run.score);
   const tiles = [
     ['SCORE', Math.floor(run.score).toLocaleString('en-US'), '#ffd23f'],
     [run.newBest ? 'NEW BEST!' : 'BEST', run.best.toLocaleString('en-US'), run.newBest ? '#7dffd8' : '#ffffff'],
     ['RANK', rank.name, rank.color],
-    ['TOP HEAT', `x${run.topMult}`, '#ff8a1f'],
+    ['GLOW EARNED', `${run.glow} OF ${GLOW.max}`, '#ffe35c'],
     ['LONGEST BASK', `${run.longestChain.toFixed(1)}s`, '#ffb35c'],
     ['CLOSE CALLS', String(run.closeCalls), '#7dffd8'],
   ];
@@ -223,7 +230,7 @@ export function drawGameOver(ctx, run, clock) {
   });
   stars(ctx, SKY.w / 2, 548, rank.stars);
   // The moth itself: singed and X-eyed if the fire won, beaming if it lasted the night.
-  drawMoth(ctx, 215, 598, 1.45, { flap: 1.1, tilt: survived ? 0.08 : -0.18, mood: survived ? 'bask' : 'hurt', heat: survived ? 0.3 : 0.9, soot: survived ? 0 : 0.55, lookY: 0.3 });
+  drawMoth(ctx, 215, 598, 1.45, { flap: 1.1, tilt: survived ? 0.08 : -0.18, mood: survived ? 'bask' : 'hurt', heat: survived ? 0.3 : 0.9, soot: survived ? 0 : 0.55, lookY: 0.3, fire: run.glow });
   label(ctx, `PHASE REACHED: ${PHASES[run.phase].name}`, SKY.w / 2, 600, 'center', '#ffffff');
   const on = Math.floor(clock * 2.2) % 2 === 0;
   big(ctx, 'PRESS ENTER TO FLY AGAIN', SKY.w / 2, 668, 40, 'center', on ? '#ffffff' : '#ffe0a0', '#ff8a1f');
@@ -244,6 +251,18 @@ export function rankOf(score) {
   let r = RANKS[0];
   for (const k of RANKS) if (score >= k.from) r = k;
   return r;
+}
+
+/** What happened, said as a sentence about this run. */
+function endLine(run) {
+  const left = Math.max(0, RUN_SECONDS - run.t);
+  const when = left < 1 ? `with just ${left.toFixed(1)} seconds to go` : `with ${Math.ceil(left)} seconds to go`;
+  if (run.lives > 0) return `Your moth flew all ${RUN_SECONDS} seconds and lived to bask again.`;
+  if (run.cause === 'BURST INTO FLAME') return `Too much heat: your moth went up in flames ${when}.`;
+  if (run.cause === 'SCORCHED') return `Your moth flew straight into the fire ${when}.`;
+  if (run.cause === 'ZAPPED') return `The bug zapper got your moth ${when}.`;
+  if (run.cause === 'SWATTED') return `The swatter flattened your moth ${when}.`;
+  return `A rising ember caught your moth ${when}.`;
 }
 
 function causeColor(cause) {
@@ -344,9 +363,9 @@ function keycaps(ctx, cx, cy, on) {
 
 function label(ctx, text, x, y, align, color) {
   ctx.save();
-  ctx.font = `900 22px ${FONT}`;
+  ctx.font = `900 27px ${FONT}`;
   ctx.textAlign = align;
-  ctx.letterSpacing = '2px';
+  ctx.letterSpacing = '1px';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 6;
   ctx.strokeStyle = 'rgba(16,0,32,0.9)';

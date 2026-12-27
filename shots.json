@@ -1,5 +1,5 @@
 [
-  { "name": "1-title.jpg", "query": "?shot=title&seed=22", "shows": "the title screen, over the game's own attract demo" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=3", "shows": "live play in the last phase, WILDFIRE" },
-  { "name": "3-over.jpg", "query": "?shot=over&seed=36", "shows": "the game-over screen over the frozen last moment" }
+  { "name": "1-title.jpg", "query": "?shot=title&seed=22", "shows": "the title screen: the moth basking at a candle, one wing starting to singe" },
+  { "name": "2-play.jpg", "query": "?shot=play&seed=1", "shows": "live play in the last phase, WILDFIRE, with two glows earned (wingtip fire, pips by the multiplier)" },
+  { "name": "3-over.jpg", "query": "?shot=over&seed=1", "shows": "the game-over screen over the frozen last moment, glow earned counted in the tiles" }
 ]

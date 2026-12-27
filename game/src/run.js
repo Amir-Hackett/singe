@@ -30,6 +30,8 @@ export function newRun(seed, rng, best = 0) {
     topMult: 1,
     topHeat: 0,
     closeCalls: 0,
+    glow: 0,
+    edgeTime: 0,
     hits: 0,
     bank: 0,
     bankTime: 0,
