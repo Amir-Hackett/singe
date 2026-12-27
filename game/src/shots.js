@@ -102,7 +102,7 @@ export function playFor(run, seconds, style) {
 
 /** How much of the game a frame shows at once: the picker for the gameplay screenshot. */
 function frameValue(run) {
-  const fresh = run.popups.filter((p) => p.t > 0.15 && p.t < 0.55).length;
+  const fresh = run.popups.filter((p) => p.t > 0.15 && p.t < 0.55).reduce((n, p) => n + (/CLOSE|SCORCHING/.test(p.text) ? 3 : /TOASTY/.test(p.text) ? 1 : 0.2), 0);
   const slam = run.hz.swats.some((s) => !s.slammed && s.t > 0.5) ? 1 : 0;
   const zap = run.hz.zappers.some((z) => zapperState(z).name !== 'idle') ? 1 : 0;
   const embers = Math.min(4, run.hz.embers.filter((e) => e.y > 130 && e.y < 640).length);
@@ -113,7 +113,10 @@ function frameValue(run) {
 /** The scene a screenshot shows: which screen, the run behind it and the clock to draw it at. */
 export function shotScene(name, seed) {
   if (name === 'title') {
-    const attract = playFor(newRun(seed, makeRng(seed)), 21.5, 'careful');
+    // The demo behind the title, at the first moment its flames keep clear of the hero moth, flame and title.
+    const attract = playFor(newRun(seed, makeRng(seed)), 6, 'careful');
+    const clear = (f) => Math.hypot(f.x - 905, f.y - 452) > 330 && Math.hypot(f.x - 560, f.y - 470) > 300 && f.y > 300;
+    while (attract.t < 30 && !attract.over && !attract.hz.flames.every(clear)) stepRun(attract, autopilot(attract, 'careful'));
     return { screen: 'title', run: attract, best: 0 };
   }
   if (name === 'play') {

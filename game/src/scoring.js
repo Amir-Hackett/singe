@@ -64,7 +64,7 @@ function payBank(run) {
   if (run.bank >= 1) {
     const mult = multiplier(run.heat);
     const word = run.bankHeat > 0.75 ? 'SCORCHING' : run.bankHeat > 0.4 ? 'TOASTY' : 'WARM';
-    popup(run, run.moth.x, run.moth.y - 58, `+${Math.round(run.bank)} ${word} x${mult}`, '#ffd23f', 26);
+    popup(run, run.moth.x, run.moth.y - 58, `+${Math.round(run.bank)} ${word} x${mult}`, '#ffd23f', word === 'SCORCHING' ? 32 : 26);
     run.events.push('bask');
   }
   run.bank = 0;
@@ -74,10 +74,17 @@ function payBank(run) {
 
 export function popup(run, x, y, text, color, size) {
   // Never over the moth: above it, or below it when it flies near the top; stacked clear of fresh popups.
+  // Popups ride with the moth, at an offset `off` above (or below) it, so the moth never flies into one.
   const m = run.moth;
-  const below = m.y < 300;
-  let py = below ? m.y + 104 : Math.min(y, m.y - 76);
-  for (const p of run.popups) if (p.t < 0.8 && Math.abs(p.y - py) < 40 && Math.abs(p.x - x) < 300) py += below ? 42 : -42;
-  run.popups.push({ x, y: py, text, color, size, t: 0, life: 1.1, below });
+  const taken = (off) => run.popups.some((p) => p.t < 0.8 && Math.abs(p.off - off) < 38);
+  let below = false;
+  let off = -104;
+  while (taken(off) && m.y + off > 170) off -= 40;
+  if (m.y + off < 170 || taken(off)) {
+    below = true;
+    off = 112;
+    while (taken(off) && off < 260) off += 40;
+  }
+  run.popups.push({ x, y: m.y + off, off, text, color, size, t: 0, life: 1.1, below });
   if (run.popups.length > 6) run.popups.shift();
 }

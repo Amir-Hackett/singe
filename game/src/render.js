@@ -8,9 +8,9 @@ export function drawMoth(ctx, x, y, s, look) {
   ctx.globalAlpha *= alpha;
   const beat = Math.sin(flap);
   const warm = Math.min(1, heat * 0.4);
-  const wingIn = mix('#e9dcff', '#ffe2a8', warm);
-  const wingOut = mix('#8b45ff', '#ff5a1f', warm);
-  const glow = mix('#b98cff', '#ff8a1f', warm);
+  const wingIn = mix('#eafff6', '#fff0b8', warm);
+  const wingOut = mix('#19c98e', '#ff8a1f', warm);
+  const glow = mix('#5dffc4', '#ff8a1f', warm);
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.scale(side, 0.8 + 0.2 * beat);
@@ -39,7 +39,7 @@ export function drawMoth(ctx, x, y, s, look) {
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.stroke();
     // Vein lines and the eyespot.
-    ctx.strokeStyle = 'rgba(70,20,120,0.35)';
+    ctx.strokeStyle = 'rgba(10,90,70,0.35)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(10, -2);
@@ -47,7 +47,7 @@ export function drawMoth(ctx, x, y, s, look) {
     ctx.moveTo(10, 4);
     ctx.quadraticCurveTo(44, 0, 70, -8);
     ctx.stroke();
-    ctx.fillStyle = '#6fffd6';
+    ctx.fillStyle = '#ff5fa8';
     ctx.beginPath();
     ctx.arc(50, -18, 10, 0, Math.PI * 2);
     ctx.fill();
@@ -645,14 +645,15 @@ function drawPopups(ctx, run) {
     const pop = k < 0.12 ? 0.7 + (k / 0.12) * 0.45 : 1.15 - Math.min(0.15, (k - 0.12) * 0.5);
     ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
     ctx.font = `900 ${Math.round(p.size * pop)}px "Arial Black", "Arial", sans-serif`;
-    const x = Math.min(SKY.w - 170, Math.max(170, p.x));
+    const x = Math.min(SKY.w - 190, Math.max(190, run.moth.x));
+    const y = Math.max(150, Math.min(SKY.h - 70, run.moth.y + p.off)) - rise;
     ctx.lineWidth = 7;
     ctx.strokeStyle = '#1a0630';
-    ctx.strokeText(p.text, x, p.y - rise);
+    ctx.strokeText(p.text, x, y);
     ctx.shadowColor = p.color;
     ctx.shadowBlur = 14;
     ctx.fillStyle = p.color;
-    ctx.fillText(p.text, x, p.y - rise);
+    ctx.fillText(p.text, x, y);
     ctx.shadowBlur = 0;
   }
   ctx.restore();

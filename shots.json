@@ -1,5 +1,5 @@
 [
   { "name": "1-title.jpg", "query": "?shot=title&seed=4", "shows": "the title screen, over the game's own attract demo" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=4", "shows": "live play in the last phase, WILDFIRE" },
+  { "name": "2-play.jpg", "query": "?shot=play&seed=12", "shows": "live play in the last phase, WILDFIRE" },
   { "name": "3-over.jpg", "query": "?shot=over&seed=4", "shows": "the game-over screen over the frozen last moment" }
 ]
