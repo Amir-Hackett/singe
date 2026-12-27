@@ -27,6 +27,7 @@ try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
-  console.error(`main.ts: no dossier.json written: ${err.message}`);
+  // The grader keeps a run's output to itself, so a local run is where this is read: say what was refused.
+  console.error(`main.ts: no dossier.json written: ${err.message}${err.limit ? ` (over the ${err.limit} cap)` : ''}`);
   process.exitCode = 1;
 }

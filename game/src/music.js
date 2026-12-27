@@ -59,6 +59,8 @@ let m = null;
 
 function schedule() {
   const ac = m.audio;
+  // After a hidden tab throttled the timer, pick the beat up from now rather than firing every missed note at once.
+  if (m.next < ac.currentTime - 0.2) m.next = ac.currentTime + 0.05;
   while (m.next < ac.currentTime + 0.15) {
     playStep(m.step, m.next);
     const bpm = m.mode === 'play' ? TEMPO.play[m.phase] + (m.lastTen ? 8 : 0) : TEMPO[m.mode];

@@ -6,6 +6,8 @@ export const PHASES = [
   { name: 'WILDFIRE', from: 50, flames: 4, zappers: 2, swatEvery: 1.6, embersPerSec: 5, heatScale: 1.45, big: true, color: '#ff6a1f' },
 ];
 
+import { ZAPPER } from './hazards.js';
+
 export function phaseAt(t) {
   let index = 0;
   for (let i = 0; i < PHASES.length; i++) if (t >= PHASES[i].from) index = i;
@@ -17,6 +19,6 @@ export function phaseAt(t) {
  * (zaps, swats and embers; flames are always there).
  */
 export function dangerPer10s(phase) {
-  const zapCycle = 2.0 + 1.0 + 0.45;
+  const zapCycle = ZAPPER.idle + ZAPPER.charge + ZAPPER.zap;
   return phase.zappers * (10 / zapCycle) + (phase.swatEvery > 0 ? 10 / phase.swatEvery : 0) + phase.embersPerSec * 10;
 }

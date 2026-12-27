@@ -1,4 +1,8 @@
-/** A small seeded random generator (mulberry32): the same seed always plays the same run. */
+/**
+ * A small seeded random generator (mulberry32): returns a function giving numbers in [0, 1). Every random choice
+ * in a run (where flames kindle, where zappers hang, swatter angles, embers) comes from it, so the same seed and the
+ * same keys always play the same run, and every screenshot can be made again exactly.
+ */
 export function makeRng(seed) {
   let a = seed >>> 0;
   return function next() {

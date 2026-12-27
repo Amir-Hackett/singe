@@ -4,7 +4,7 @@ export const STEP = 1 / 60;
 
 import { MOTH, flyMoth, newMoth } from './moth.js';
 import { ZAPPER, SWAT, dist, hitByHazard, newHazards, swatSlamming, updateHazards, zapperState } from './hazards.js';
-import { HEAT, baskInFlames, closeCall, coolDown, multiplier, popup } from './scoring.js';
+import { HEAT, baskInFlames, closeCall, coolDown, popup } from './scoring.js';
 import { PHASES, phaseAt } from './phases.js';
 
 /** A fresh 60-second run. Only `best` is carried in from the run before. */
@@ -143,5 +143,3 @@ function lookAtTrouble(run) {
   m.lookX = (tx - m.x) / d;
   m.lookY = (ty - m.y) / d;
 }
-
-export { multiplier };
