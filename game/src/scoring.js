@@ -61,7 +61,8 @@ export function closeCall(run, x, y, what) {
 }
 
 function payBank(run) {
-  if (run.bank >= 1) {
+  // Small change is scored but not announced: a popup only when the bask was worth reading about.
+  if (run.bank >= 25) {
     const mult = multiplier(run.heat);
     const word = run.bankHeat > 0.75 ? 'SCORCHING' : run.bankHeat > 0.4 ? 'TOASTY' : 'WARM';
     popup(run, run.moth.x, run.moth.y - 58, `+${Math.round(run.bank)} ${word} x${mult}`, '#ffd23f', word === 'SCORCHING' ? 32 : 26);

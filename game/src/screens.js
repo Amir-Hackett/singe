@@ -20,7 +20,7 @@ export function drawHud(ctx, run, clock) {
   ctx.font = `900 60px ${FONT}`;
   const sw = ctx.measureText(score).width;
   const mult = multiplier(run.heat);
-  badge(ctx, 32 + sw + 52, 70, 38, `x${mult}`, mult >= 4 ? '#ff5a1f' : mult >= 2 ? '#ff9a1f' : '#9a6bd6');
+  badge(ctx, Math.max(200, 32 + sw + 52), 70, 38, `x${mult}`, mult >= 4 ? '#ff5a1f' : mult >= 2 ? '#ff9a1f' : '#9a6bd6');
 
   // Seconds left.
   const left = Math.max(0, Math.ceil(RUN_SECONDS - run.t - 1e-9));
@@ -96,11 +96,11 @@ import { drawFlame, drawMoth, drawWorld } from './render.js';
 export function drawTitle(ctx, attract, clock, best) {
   drawWorld(ctx, attract, clock, { hideMoth: true, hidePopups: true });
   ctx.save();
-  ctx.fillStyle = 'rgba(30,0,50,0.38)';
+  ctx.fillStyle = 'rgba(30,0,50,0.45)';
   ctx.fillRect(0, 0, SKY.w, SKY.h);
   const shade = ctx.createLinearGradient(0, 0, 0, 320);
-  shade.addColorStop(0, 'rgba(24,0,44,0.7)');
-  shade.addColorStop(0.75, 'rgba(24,0,44,0.45)');
+  shade.addColorStop(0, 'rgba(24,0,44,0.82)');
+  shade.addColorStop(0.75, 'rgba(24,0,44,0.62)');
   shade.addColorStop(1, 'rgba(24,0,44,0)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, SKY.w, 320);
