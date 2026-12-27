@@ -8,20 +8,6 @@ import { blip, playEvents, startSound, toggleMute } from './sound.js';
 import { autopilot, shotScene } from './shots.js';
 import { makeRng } from './rng.js';
 
-const canvas = document.getElementById('singe');
-const ctx = canvas.getContext('2d');
-const params = new URLSearchParams(location.search);
-const baseSeed = Number(params.get('seed')) || 7;
-const keys = { left: false, right: false, up: false, down: false };
-const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-
-/** The whole game: the title (with an autopilot demo behind it), the run, the game over. */
-const game = { screen: 'title', run: null, attract: null, best: 0, runs: 0, clock: 0 };
-
-function freshAttract() {
-  game.attract = newRun(9000 + game.runs, makeRng(9000 + game.runs));
-}
-
 /** Starts a clean 60-second run: nothing carries over but the best score. */
 function startRun() {
   game.runs++;
@@ -31,7 +17,8 @@ function startRun() {
   keys.left = keys.right = keys.up = keys.down = false;
 }
 
-function tick() {
+/** One fixed step: the title demo plays itself; a run plays the player's keys and ends on the game-over screen. */
+function stepGame() {
   game.clock += STEP;
   if (game.screen === 'title') {
     stepRun(game.attract, autopilot(game.attract, 'careful'));
@@ -53,6 +40,20 @@ function draw() {
     drawHud(ctx, game.run, game.clock);
   } else drawGameOver(ctx, game.run, game.clock);
 }
+
+function freshAttract() {
+  game.attract = newRun(9000 + game.runs, makeRng(9000 + game.runs));
+}
+
+const canvas = document.getElementById('singe');
+const ctx = canvas.getContext('2d');
+const params = new URLSearchParams(location.search);
+const baseSeed = Number(params.get('seed')) || 7;
+const keys = { left: false, right: false, up: false, down: false };
+const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+
+/** The whole game: the title (with an autopilot demo behind it), the run, the game over. */
+const game = { screen: 'title', run: null, attract: null, best: 0, runs: 0, clock: 0 };
 
 addEventListener('keydown', (e) => {
   startSound();
@@ -101,7 +102,7 @@ if (shot) {
     acc += Math.min(0.1, (now - last) / 1000);
     last = now;
     while (acc >= STEP) {
-      tick();
+      stepGame();
       acc -= STEP;
     }
     draw();

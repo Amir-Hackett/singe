@@ -113,10 +113,22 @@ function frameValue(run) {
 /** The scene a screenshot shows: which screen, the run behind it and the clock to draw it at. */
 export function shotScene(name, seed) {
   if (name === 'title') {
-    // The demo behind the title, at the first moment its flames keep clear of the hero moth, flame and title.
-    const attract = playFor(newRun(seed, makeRng(seed)), 6, 'careful');
-    const clear = (f) => Math.hypot(f.x - 905, f.y - 452) > 330 && Math.hypot(f.x - 560, f.y - 470) > 300 && f.y > 300;
-    while (attract.t < 30 && !attract.over && !attract.hz.flames.every(clear)) stepRun(attract, autopilot(attract, 'careful'));
+    // The demo behind the title, in its first phase (candles only), at the moment its flames keep clearest of the
+    // hero moth, the hero flame and the title.
+    const room = (r) => Math.min(...r.hz.flames.map((f) => Math.min(Math.hypot(f.x - 905, f.y - 452) - 300, Math.hypot(f.x - 560, f.y - 470) - 280, f.y - 300 + Math.abs(f.x - 640) * 0.3)));
+    const scout = playFor(newRun(seed, makeRng(seed)), 4, 'careful');
+    let bestStep = scout.steps;
+    let bestRoom = -Infinity;
+    while (scout.t < 14.5 && !scout.over) {
+      stepRun(scout, autopilot(scout, 'careful'));
+      const r = room(scout);
+      if (r > bestRoom) {
+        bestRoom = r;
+        bestStep = scout.steps;
+      }
+    }
+    const attract = newRun(seed, makeRng(seed));
+    while (attract.steps < bestStep && !attract.over) stepRun(attract, autopilot(attract, 'careful'));
     return { screen: 'title', run: attract, best: 0 };
   }
   if (name === 'play') {

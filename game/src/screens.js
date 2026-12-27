@@ -78,14 +78,12 @@ export function drawHud(ctx, run, clock) {
   if (run.banner && run.banner.t < 1.8 && !run.over) {
     const k = run.banner.t / 1.8;
     ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
-    label(ctx, run.banner.sub, SKY.w / 2, 300, 'center', '#ffffff');
-    big(ctx, run.banner.text, SKY.w / 2, 372, 76, 'center', '#ffffff', phase.color);
+    label(ctx, run.banner.sub, SKY.w / 2, 170, 'center', '#ffffff');
+    big(ctx, run.banner.text, SKY.w / 2, 234, 64, 'center', '#ffffff', phase.color);
     ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
-
-export const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
 import { SKY } from './moth.js';
 import { HAZARD_KINDS } from './hazards.js';
@@ -100,6 +98,12 @@ export function drawTitle(ctx, attract, clock, best) {
   ctx.save();
   ctx.fillStyle = 'rgba(30,0,50,0.38)';
   ctx.fillRect(0, 0, SKY.w, SKY.h);
+  const shade = ctx.createLinearGradient(0, 0, 0, 320);
+  shade.addColorStop(0, 'rgba(24,0,44,0.7)');
+  shade.addColorStop(0.75, 'rgba(24,0,44,0.45)');
+  shade.addColorStop(1, 'rgba(24,0,44,0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, SKY.w, 320);
 
   // The hero moment: the moth, huge, basking at a candle.
   const hero = { kind: 'flame', x: 905, y: 452, big: false, core: 64, warm: 230, age: 5, life: 1e9, seed: 3 };
@@ -223,6 +227,8 @@ export function drawGameOver(ctx, run, clock) {
   big(ctx, 'PRESS ENTER TO FLY AGAIN', SKY.w / 2, 668, 40, 'center', on ? '#ffffff' : '#ffe0a0', '#ff8a1f');
   ctx.restore();
 }
+
+export const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
 export const RANKS = [
   { name: 'SPARK', from: 0, stars: 1, color: '#c9a6ff' },

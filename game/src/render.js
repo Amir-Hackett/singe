@@ -106,6 +106,7 @@ export function drawMoth(ctx, x, y, s, look) {
   ctx.restore();
 }
 
+/** The moth's face reacts to play: content while basking, sweating when hot, wide-eyed near danger, X-eyed when hit. */
 function drawFace(ctx, mood, lookX, lookY) {
   const ex = 5.6;
   const ey = -11;
@@ -190,19 +191,6 @@ function drawFace(ctx, mood, lookX, lookY) {
   } else {
     ctx.arc(0, -4.5, 3.4, Math.PI * 0.15, Math.PI * 0.85);
     ctx.stroke();
-  }
-}
-
-/** A fuzzy ellipse: a ring of little tufts around a filled core. */
-function fuzz(ctx, cx, cy, rx, ry, tufts, tr) {
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  for (let i = 0; i < tufts; i++) {
-    const a = (i / tufts) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, tr, 0, Math.PI * 2);
-    ctx.fill();
   }
 }
 
@@ -657,6 +645,19 @@ function drawPopups(ctx, run) {
     ctx.shadowBlur = 0;
   }
   ctx.restore();
+}
+
+/** A fuzzy ellipse: a ring of little tufts around a filled core. */
+function fuzz(ctx, cx, cy, rx, ry, tufts, tr) {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < tufts; i++) {
+    const a = (i / tufts) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, tr, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function radial(ctx, x, y, r0, r1, inner, outer) {
