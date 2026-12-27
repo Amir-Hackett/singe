@@ -90,7 +90,7 @@ import { HAZARD_KINDS } from './hazards.js';
 import { MAX_MULT, multiplier } from './scoring.js';
 import { PHASES } from './phases.js';
 import { LIVES, RUN_SECONDS } from './run.js';
-import { drawFlame, drawMoth, drawWorld } from './render.js';
+import { drawFlame, drawMoth, drawWorld, flamePath } from './render.js';
 
 /** The title: the game running behind, the moth huge beside its flame, the name in fire, the hook and the one key. */
 export function drawTitle(ctx, attract, clock, best) {
@@ -222,6 +222,8 @@ export function drawGameOver(ctx, run, clock) {
     big(ctx, value, x + tw / 2, y + 96, value.length > 7 ? 44 : 52, 'center', '#ffffff', color);
   });
   stars(ctx, SKY.w / 2, 548, rank.stars);
+  // The moth itself: singed and X-eyed if the fire won, beaming if it lasted the night.
+  drawMoth(ctx, 215, 598, 1.45, { flap: 1.1, tilt: survived ? 0.08 : -0.18, mood: survived ? 'bask' : 'hurt', heat: survived ? 0.3 : 0.9, soot: survived ? 0 : 0.55, lookY: 0.3 });
   label(ctx, `PHASE REACHED: ${PHASES[run.phase].name}`, SKY.w / 2, 600, 'center', '#ffffff');
   const on = Math.floor(clock * 2.2) % 2 === 0;
   big(ctx, 'PRESS ENTER TO FLY AGAIN', SKY.w / 2, 668, 40, 'center', on ? '#ffffff' : '#ffe0a0', '#ff8a1f');
@@ -275,22 +277,23 @@ function fireTitle(ctx, text, x, y, size, clock) {
   ctx.font = `900 ${size}px ${FONT}`;
   ctx.letterSpacing = '6px';
   const w = ctx.measureText(text).width;
-  // Licks of flame along the top of the letters.
-  ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 18; i++) {
-    const fx = x - w / 2 + (w * (i + 0.5)) / 18;
-    const h = 30 + 22 * Math.abs(Math.sin(i * 1.7 + clock * 5));
-    const g = ctx.createLinearGradient(fx, y - size * 0.72 - h, fx, y - size * 0.6);
-    g.addColorStop(0, 'rgba(255,80,20,0)');
-    g.addColorStop(1, 'rgba(255,150,40,0.75)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(fx - 18, y - size * 0.6);
-    ctx.quadraticCurveTo(fx - 6, y - size * 0.7 - h * 0.6, fx + Math.sin(clock * 4 + i) * 6, y - size * 0.72 - h);
-    ctx.quadraticCurveTo(fx + 8, y - size * 0.7 - h * 0.5, fx + 18, y - size * 0.6);
-    ctx.fill();
+  // Real flames burning along the tops of the letters, in the game's own flame shape.
+  const top = y - size * 0.7;
+  ctx.shadowColor = '#ff5a1f';
+  ctx.shadowBlur = 24;
+  for (let i = 0; i < 11; i++) {
+    const fx = x - w / 2 + (w * (i + 0.5)) / 11 + Math.sin(i * 2.3) * 10;
+    const r = 12 + 6 * Math.abs(Math.sin(i * 1.9 + 0.6));
+    const lift = 0.8 + 0.3 * Math.abs(Math.sin(i * 1.3 + clock * 4));
+    for (const [color, k] of [['#ff3d00', 1], ['#ff9a1f', 0.7], ['#ffe27a', 0.42]]) {
+      ctx.fillStyle = color;
+      flamePath(ctx, { x: fx, y: top + 6 + r * (1 - k) * 0.6, r: r * k }, { x: fx + Math.sin(clock * 3 + i) * 3, y: top + 6 - r * 2.1 * lift + r * (1 - k), r: r * k * 0.22 });
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.shadowBlur = 24;
   }
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.shadowBlur = 0;
   ctx.lineJoin = 'round';
   ctx.lineWidth = 22;
   ctx.strokeStyle = '#1a0630';
