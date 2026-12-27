@@ -4,9 +4,10 @@ export const CONTROLS = 'Arrow keys fly the moth. Enter (or an arrow) starts; En
 import { STEP, newRun, stepRun } from './run.js';
 import { drawWorld } from './render.js';
 import { drawGameOver, drawHud, drawTitle } from './screens.js';
-import { blip, playEvents, startSound, toggleMute } from './sound.js';
+import { blip, playEvents, soundBus, startSound, toggleMute } from './sound.js';
 import { autopilot, shotScene } from './shots.js';
 import { makeRng } from './rng.js';
+import { startMusic, steerMusic } from './music.js';
 
 /** Starts a clean 60-second run: nothing carries over but the best score. */
 function startRun() {
@@ -31,6 +32,7 @@ function stepGame() {
       game.screen = 'over';
     }
   }
+  steerMusic(game);
 }
 
 function draw() {
@@ -57,6 +59,7 @@ const game = { screen: 'title', run: null, attract: null, best: 0, runs: 0, cloc
 
 addEventListener('keydown', (e) => {
   startSound();
+  startMusic(soundBus());
   if (e.code === 'KeyM') {
     toggleMute();
     return;
