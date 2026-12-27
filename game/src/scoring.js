@@ -33,7 +33,7 @@ export function multiplier(heat) {
 }
 
 import { MOTH } from './moth.js';
-import { dist, flameIsHot } from './hazards.js';
+import { SWAT, dist, flameIsHot } from './hazards.js';
 
 /** 1 at the fire's edge, falling to 0 at the warm ring; 0 outside it or while the flame is not burning. */
 export function closeness(f, m) {
@@ -76,16 +76,20 @@ function payBank(run) {
 export function popup(run, x, y, text, color, size) {
   // Never over the moth: above it, or below it when it flies near the top; stacked clear of fresh popups.
   // Popups ride with the moth, at an offset `off` above (or below) it, so the moth never flies into one.
+  // The spot chosen is the first, above then below, that is on screen, free of other popups and clear of every
+  // flame, candle, zapper lantern and swatter, so no label covers the player or a hazard.
   const m = run.moth;
   const taken = (off) => run.popups.some((p) => p.t < 0.8 && Math.abs(p.off - off) < 38);
-  let below = false;
-  let off = -104;
-  while (taken(off) && m.y + off > 170) off -= 40;
-  if (m.y + off < 170 || taken(off)) {
-    below = true;
-    off = 112;
-    while (taken(off) && off < 260) off += 40;
-  }
-  run.popups.push({ x, y: m.y + off, off, text, color, size, t: 0, life: 1.1, below });
-  if (run.popups.length > 6) run.popups.shift();
+  const px = Math.min(1090, Math.max(190, m.x));
+  const halfW = text.length * size * 0.36;
+  const hits = (cx, cy, r, y) => Math.abs(cx - px) < halfW + r && Math.abs(cy - y) < size * 0.6 + r;
+  const clear = (y) =>
+    run.hz.flames.every((f) => !hits(f.x, f.y - f.core * 0.4, f.core * 1.5, y) && !hits(f.x, f.y + f.core + 30, f.core, y)) &&
+    run.hz.zappers.every((z) => !hits(z.x, z.y, 34, y)) &&
+    run.hz.swats.every((s) => !hits(s.x, s.y, SWAT.radius, y));
+  const spots = [-118, -158, -198, 128, 168, 208];
+  let off = spots.find((o) => m.y + o > 150 && m.y + o < 650 && !taken(o) && clear(m.y + o));
+  if (off === undefined) off = spots.find((o) => m.y + o > 150 && m.y + o < 650 && !taken(o)) ?? -118;
+  run.popups.push({ x, y: m.y + off, off, text, color, size, t: 0, life: 1.1, below: off > 0 });
+  while (run.popups.length > 1) run.popups.shift();
 }

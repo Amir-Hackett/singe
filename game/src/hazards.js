@@ -19,13 +19,13 @@ export function hitByHazard(run) {
 }
 
 /** Candle flames: score by basking in the warm ring, die by touching the fire. Wildfire flames are bigger. */
-export const FLAME = { core: 30, warm: 150, bigCore: 38, bigWarm: 165, life: 11, kindle: 1.2, fade: 0.8 };
+export const FLAME = { core: 30, warm: 185, bigCore: 36, bigWarm: 195, life: 11, kindle: 1.2, fade: 0.8 };
 /** Bug zappers: idle, then a charging ring that warns, then a zap that fills the ring. */
-export const ZAPPER = { range: 118, idle: 2.0, charge: 1.0, zap: 0.45, drift: 38 };
+export const ZAPPER = { range: 100, idle: 2.0, charge: 1.0, zap: 0.45, drift: 38 };
 /** Fly swatters: a target lands where the moth is heading, then the swatter slams down on it. */
-export const SWAT = { radius: 92, warn: 1.15, slam: 0.22, linger: 0.4 };
+export const SWAT = { radius: 78, warn: 1.15, slam: 0.22, linger: 0.4 };
 /** Wildfire embers: rise from the ground in the last phase. */
-export const EMBER = { radius: 9 };
+export const EMBER = { radius: 12 };
 /** How far past a hazard's edge still counts as a close call. */
 export const CLOSE = 46;
 

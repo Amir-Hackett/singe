@@ -3,7 +3,7 @@ export const PHASES = [
   { name: 'CANDLELIGHT', from: 0, flames: 3, zappers: 0, swatEvery: 0, embersPerSec: 0, heatScale: 1, color: '#ffd23f' },
   { name: 'PORCH LIGHTS', from: 15, flames: 3, zappers: 1, swatEvery: 0, embersPerSec: 0, heatScale: 1.1, color: '#5cd0ff' },
   { name: 'THE SWATTER', from: 30, flames: 3, zappers: 2, swatEvery: 2.3, embersPerSec: 0, heatScale: 1.2, color: '#ff3d8b' },
-  { name: 'WILDFIRE', from: 50, flames: 4, zappers: 2, swatEvery: 1.6, embersPerSec: 5, heatScale: 1.45, big: true, color: '#ff6a1f' },
+  { name: 'WILDFIRE', from: 50, flames: 4, zappers: 2, swatEvery: 1.6, embersPerSec: 3.5, heatScale: 1.45, big: true, color: '#ff6a1f' },
 ];
 
 import { ZAPPER } from './hazards.js';

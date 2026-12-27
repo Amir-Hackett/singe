@@ -1,13 +1,13 @@
 export function drawMoth(ctx, x, y, s, look) {
   // The player: a fat, fuzzy night moth with big eyes, drawn in code. Its head and thorax fill MOTH.bodyRadius.
-  const { flap = 0, tilt = 0, mood = 'calm', heat = 0, lookX = 0, lookY = 0.3, alpha = 1, soot = 0 } = look;
+  const { flap = 0, tilt = 0, mood = 'calm', heat = 0, lookX = 0, lookY = 0.3, alpha = 1, soot = 0, hotSide = 0, singe = 0 } = look;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(s, s);
   ctx.globalAlpha *= alpha;
   const beat = Math.sin(flap);
-  const warm = Math.min(1, heat * 0.4);
+  const warm = Math.min(1, heat * 0.25);
   const wingIn = mix('#eafff6', '#fff0b8', warm);
   const wingOut = mix('#19c98e', '#ff8a1f', warm);
   const glow = mix('#5dffc4', '#ff8a1f', warm);
@@ -38,6 +38,24 @@ export function drawMoth(ctx, x, y, s, look) {
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.stroke();
+    if (side === hotSide && singe > 0) {
+      // The wing nearest the flame singes: a hot glowing edge and scorch marks at its tip.
+      ctx.save();
+      ctx.shadowColor = '#ff6a1f';
+      ctx.shadowBlur = 26 * singe;
+      ctx.strokeStyle = `rgba(255,${Math.round(200 - 80 * singe)},60,${0.5 + 0.5 * singe})`;
+      ctx.lineWidth = 3 + 3 * singe;
+      ctx.stroke();
+      ctx.clip();
+      ctx.shadowBlur = 0;
+      const burn = ctx.createRadialGradient(84, -32, 2, 84, -32, 40 * singe + 6);
+      burn.addColorStop(0, `rgba(70,20,10,${0.85 * singe})`);
+      burn.addColorStop(0.5, `rgba(255,110,30,${0.55 * singe})`);
+      burn.addColorStop(1, 'rgba(255,150,40,0)');
+      ctx.fillStyle = burn;
+      ctx.fillRect(30, -70, 70, 90);
+      ctx.restore();
+    }
     // Vein lines and the eyespot.
     ctx.strokeStyle = 'rgba(10,90,70,0.35)';
     ctx.lineWidth = 1.6;
@@ -67,13 +85,13 @@ export function drawMoth(ctx, x, y, s, look) {
   ctx.lineCap = 'round';
   for (const side of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(side * 5, -19);
-    ctx.quadraticCurveTo(side * 12, -40, side * 28, -46);
+    ctx.moveTo(side * 7, -21);
+    ctx.quadraticCurveTo(side * 14, -44, side * 31, -50);
     ctx.stroke();
     ctx.lineWidth = 1.4;
     for (let k = 0.25; k < 1; k += 0.15) {
-      const px = side * (5 + 23 * k);
-      const py = -19 - 27 * Math.sin(k * 1.4);
+      const px = side * (7 + 24 * k);
+      const py = -21 - 29 * Math.sin(k * 1.4);
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(px + side * 5, py - 3);
@@ -83,113 +101,138 @@ export function drawMoth(ctx, x, y, s, look) {
     }
     ctx.lineWidth = 2.2;
   }
-  // Fuzzy body: thorax and abdomen, then the head.
+  // Fuzzy body: a small abdomen under a big round head (together they fill MOTH.bodyRadius, the hitbox).
   const fur = mix('#fff3df', '#5a4a52', soot);
   const furDark = mix('#e7c9ff', '#3a2a34', soot);
   ctx.shadowColor = glow;
   ctx.shadowBlur = 18;
   ctx.fillStyle = furDark;
-  fuzz(ctx, 0, 6, 14, 16, 22, 3.4);
+  fuzz(ctx, 0, 14, 10, 10, 16, 2.6);
   ctx.shadowBlur = 0;
-  ctx.fillStyle = fur;
-  fuzz(ctx, 0, 5, 12, 14, 20, 2.6);
-  ctx.strokeStyle = 'rgba(160,110,200,0.55)';
+  ctx.strokeStyle = 'rgba(160,110,200,0.6)';
   ctx.lineWidth = 2;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 2; k++) {
     ctx.beginPath();
-    ctx.ellipse(0, 10 + k * 4.5, 10 - k * 2, 3, 0, 0.15, Math.PI - 0.15);
+    ctx.ellipse(0, 15 + k * 4.5, 8 - k * 2.5, 2.6, 0, 0.15, Math.PI - 0.15);
     ctx.stroke();
   }
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 16;
   ctx.fillStyle = fur;
-  fuzz(ctx, 0, -10, 12, 12, 18, 2.4);
+  fuzz(ctx, 0, -6, 19, 17, 24, 3);
+  ctx.shadowBlur = 0;
   drawFace(ctx, mood, lookX, lookY);
   ctx.restore();
 }
 
-/** The moth's face reacts to play: content while basking, sweating when hot, wide-eyed near danger, X-eyed when hit. */
+/**
+ * The moth's face, big enough to read across a room: shiny eyes that follow the flame, and a face that reacts to
+ * play: delighted while basking, delighted and worried (brows up, a bead of sweat) when hot, wide-eyed near danger,
+ * X-eyed when hit.
+ */
 function drawFace(ctx, mood, lookX, lookY) {
-  const ex = 5.6;
-  const ey = -11;
+  const ex = 8.2;
+  const ey = -8;
+  const ink = '#1a0630';
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Blush.
+  ctx.fillStyle = mood === 'hot' ? 'rgba(255,70,60,0.8)' : 'rgba(255,110,170,0.6)';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(side * 13.5, 2, 3.6, 2.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   if (mood === 'hurt') {
-    ctx.strokeStyle = '#2a0b4a';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.8;
     for (const side of [-1, 1]) {
       const cx = side * ex;
       ctx.beginPath();
-      ctx.moveTo(cx - 3.5, ey - 3.5);
-      ctx.lineTo(cx + 3.5, ey + 3.5);
-      ctx.moveTo(cx + 3.5, ey - 3.5);
-      ctx.lineTo(cx - 3.5, ey + 3.5);
+      ctx.moveTo(cx - 4.5, ey - 4.5);
+      ctx.lineTo(cx + 4.5, ey + 4.5);
+      ctx.moveTo(cx + 4.5, ey - 4.5);
+      ctx.lineTo(cx - 4.5, ey + 4.5);
       ctx.stroke();
     }
     ctx.beginPath();
-    ctx.arc(0, -1, 3, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.moveTo(-5, 5);
+    ctx.quadraticCurveTo(-2.5, 2, 0, 5);
+    ctx.quadraticCurveTo(2.5, 8, 5, 5);
     ctx.stroke();
     return;
   }
-  if (mood === 'bask') {
-    // Happy closed eyes and blush: warm and content.
-    ctx.strokeStyle = '#2a0b4a';
+  // Big shiny eyes: a dark rim, white, a large pupil that looks toward the flame (or the danger), two highlights.
+  const r = 7.6;
+  const pr = mood === 'scared' ? 3 : 4.9;
+  for (const side of [-1, 1]) {
+    const cx = side * ex;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(cx, ey, r + 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, ey, r, 0, Math.PI * 2);
+    ctx.fill();
+    const px = cx + lookX * (r - pr - 0.6);
+    const py = ey + lookY * (r - pr - 0.6);
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(px - pr * 0.38, py - pr * 0.42, pr * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px + pr * 0.4, py + pr * 0.35, pr * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Brows: raised and worried when hot or scared.
+  if (mood === 'hot' || mood === 'scared') {
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 2.4;
     for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.arc(side * ex, ey + 1.5, 3.8, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.moveTo(side * 3.5, ey - r - 3.5);
+      ctx.quadraticCurveTo(side * 8, ey - r - 6.5, side * 13, ey - r - 3);
       ctx.stroke();
     }
-  } else {
-    const r = mood === 'scared' ? 6.2 : 5.4;
-    const pr = mood === 'scared' ? 2.4 : 3.4;
-    for (const side of [-1, 1]) {
-      const cx = side * ex;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cx, ey, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1a0630';
-      ctx.beginPath();
-      ctx.arc(cx + lookX * (r - pr - 0.4), ey + lookY * (r - pr - 0.4), pr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cx + lookX * 1.5 - 1.2, ey + lookY * 1.5 - 1.4, 1.1, 0, Math.PI * 2);
-      ctx.fill();
-      if (mood === 'hot') {
-        ctx.strokeStyle = '#2a0b4a';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx - r, ey - r * 0.25);
-        ctx.lineTo(cx + r, ey - r * 0.25 - side * 1.5);
-        ctx.stroke();
-      }
-    }
   }
-  ctx.fillStyle = mood === 'hot' ? 'rgba(255,70,60,0.75)' : 'rgba(255,120,170,0.55)';
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(side * 9.5, -4.5, 2.8, 1.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = '#2a0b4a';
-  ctx.lineWidth = 2;
+  // Mouth.
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   if (mood === 'scared') {
-    ctx.fillStyle = '#2a0b4a';
-    ctx.ellipse(0, -2.5, 2.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, 2.8, 3.4, 0, 0, Math.PI * 2);
     ctx.fill();
-  } else if (mood === 'hot') {
-    ctx.moveTo(-3.5, -2.5);
-    ctx.quadraticCurveTo(-1.7, -4.5, 0, -2.5);
-    ctx.quadraticCurveTo(1.7, -0.5, 3.5, -2.5);
-    ctx.stroke();
-    ctx.fillStyle = '#8fe9ff';
+  } else if (mood === 'bask' || mood === 'hot') {
+    // An open, delighted grin with a pink tongue.
+    ctx.moveTo(-5.5, 2.5);
+    ctx.quadraticCurveTo(0, 3.6, 5.5, 2.5);
+    ctx.quadraticCurveTo(4.5, 9.5, 0, 9.5);
+    ctx.quadraticCurveTo(-4.5, 9.5, -5.5, 2.5);
+    ctx.fill();
+    ctx.fillStyle = '#ff6f9c';
     ctx.beginPath();
-    ctx.moveTo(12, -24);
-    ctx.quadraticCurveTo(16, -18, 12, -16);
-    ctx.quadraticCurveTo(8, -18, 12, -24);
+    ctx.ellipse(0, 7.6, 2.8, 1.7, 0, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    ctx.arc(0, -4.5, 3.4, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.arc(0, 2.5, 4.2, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+  }
+  if (mood === 'hot') {
+    // A bead of sweat: loving the heat, a little worried about it.
+    ctx.fillStyle = '#8fe9ff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(19, -22);
+    ctx.quadraticCurveTo(24.5, -14, 19, -12);
+    ctx.quadraticCurveTo(13.5, -14, 19, -22);
+    ctx.fill();
     ctx.stroke();
   }
 }
@@ -213,11 +256,13 @@ export function drawWorld(ctx, run, clock, opts = {}) {
   for (const s of run.hz.swats) if (!s.slammed) drawSwatTarget(ctx, s, clock);
   for (const f of run.hz.flames) drawFlame(ctx, f, clock);
   for (const z of run.hz.zappers) drawZapper(ctx, z, clock);
+  for (const s of run.hz.swats) if (!s.slammed) drawSwatterFalling(ctx, s);
   for (const e of run.hz.embers) drawEmber(ctx, e);
   if (!opts.hideMoth) {
     const m = run.moth;
     const blink = m.safe > 0 && !run.over && Math.floor(m.safe * 12) % 2 === 0;
-    drawMoth(ctx, m.x, m.y, MOTH.scale, { flap: m.flap, tilt: m.tilt, mood: run.over && run.lives <= 0 ? 'hurt' : m.mood, heat: Math.min(1, run.heat), lookX: m.lookX, lookY: m.lookY, alpha: blink ? 0.35 : 1, soot: run.over && run.lives <= 0 ? 0.6 : 0 });
+    const heat = Math.min(1, run.heat);
+    drawMoth(ctx, m.x, m.y, MOTH.scale, { flap: m.flap, tilt: m.tilt, mood: run.over && run.lives <= 0 ? 'hurt' : m.mood, heat, lookX: m.lookX, lookY: m.lookY, alpha: blink ? 0.35 : 1, soot: run.over && run.lives <= 0 ? 0.6 : 0, hotSide: m.lookX >= 0 ? 1 : -1, singe: Math.max(0, (heat - 0.45) / 0.55) });
   }
   for (const s of run.hz.swats) if (s.slammed) drawSwatter(ctx, s);
   drawGroundFire(ctx, run, clock);
@@ -294,11 +339,17 @@ function drawWarmRing(ctx, f, m) {
   if (!flameIsHot(f)) return;
   const inside = closeness(f, m) > 0;
   ctx.save();
-  ctx.strokeStyle = inside ? 'rgba(255,220,120,0.9)' : 'rgba(255,190,110,0.42)';
-  ctx.lineWidth = inside ? 4 : 2.5;
-  ctx.setLineDash([10, 12]);
+  // The zone that pays: a soft gold disc out to the warm ring, so the burning core reads as the danger inside it.
+  const zone = ctx.createRadialGradient(f.x, f.y, f.core, f.x, f.y, f.warm);
+  zone.addColorStop(0, `rgba(255,210,90,${inside ? 0.3 : 0.2})`);
+  zone.addColorStop(1, `rgba(255,190,80,${inside ? 0.14 : 0.07})`);
+  ctx.fillStyle = zone;
   ctx.beginPath();
   ctx.arc(f.x, f.y, f.warm, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = inside ? 'rgba(255,225,130,0.95)' : 'rgba(255,200,110,0.55)';
+  ctx.lineWidth = inside ? 4.5 : 3;
+  ctx.setLineDash([12, 10]);
   ctx.stroke();
   ctx.restore();
 }
@@ -492,37 +543,67 @@ function drawZapper(ctx, z, clock) {
 }
 
 function drawSwatTarget(ctx, s, clock) {
+  // The swatter's shadow darkening where it will land, ringed where it will hit.
   const p = Math.min(1, s.t / SWAT.warn);
   const R = SWAT.radius;
   ctx.save();
-  ctx.fillStyle = `rgba(20,0,20,${0.18 + 0.32 * p})`;
+  ctx.fillStyle = `rgba(20,0,20,${0.25 + 0.4 * p})`;
   ctx.beginPath();
-  ctx.arc(s.x, s.y, R, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = `rgba(255,61,139,${0.1 + 0.2 * p})`;
-  ctx.beginPath();
-  ctx.arc(s.x, s.y, R * p, 0, Math.PI * 2);
+  ctx.arc(s.x, s.y, R * (0.6 + 0.4 * p), 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#ff3d8b';
-  ctx.shadowColor = '#ff3d8b';
-  ctx.shadowBlur = 16;
-  ctx.lineWidth = 5;
-  ctx.setLineDash([18, 10]);
-  ctx.lineDashOffset = clock * 80;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = clock * 60;
   ctx.beginPath();
   ctx.arc(s.x, s.y, R, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.lineWidth = 4;
-  for (let i = 0; i < 4; i++) {
-    const a = s.angle + (i * Math.PI) / 2;
-    const r0 = R + 26 - 22 * p;
+  ctx.restore();
+}
+
+/** The swatter during its warning: dropping from above toward its shadow, growing solid as it comes. */
+function drawSwatterFalling(ctx, s) {
+  const p = Math.min(1, s.t / SWAT.warn);
+  const lift = (1 - p) * (1 - p) * 170;
+  swatterShape(ctx, s.x + Math.cos(s.angle) * lift * 0.3, s.y - lift, SWAT.radius * (1.3 - 0.3 * p), s.angle, 0.3 + 0.45 * p);
+}
+
+/** A fly swatter: a round pink mesh head on a long handle. */
+function swatterShape(ctx, x, y, R, angle, alpha) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = '#ff8cc0';
+  ctx.lineWidth = 14;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + Math.cos(angle) * R * 0.9, y + Math.sin(angle) * R * 0.9);
+  ctx.lineTo(x + Math.cos(angle) * (R + 130), y + Math.sin(angle) * (R + 130));
+  ctx.stroke();
+  ctx.shadowColor = '#ff3d8b';
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = 'rgba(255,61,139,0.92)';
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(80,0,40,0.55)';
+  ctx.lineWidth = 3;
+  for (let g = -R; g <= R; g += 15) {
     ctx.beginPath();
-    ctx.moveTo(s.x + Math.cos(a - 0.12) * (r0 + 14), s.y + Math.sin(a - 0.12) * (r0 + 14));
-    ctx.lineTo(s.x + Math.cos(a) * r0, s.y + Math.sin(a) * r0);
-    ctx.lineTo(s.x + Math.cos(a + 0.12) * (r0 + 14), s.y + Math.sin(a + 0.12) * (r0 + 14));
+    ctx.moveTo(x + g, y - R);
+    ctx.lineTo(x + g, y + R);
+    ctx.moveTo(x - R, y + g);
+    ctx.lineTo(x + R, y + g);
     ctx.stroke();
   }
+  ctx.restore();
+  ctx.strokeStyle = '#ffd6e8';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -532,38 +613,7 @@ function drawSwatter(ctx, s) {
   const R = SWAT.radius;
   ctx.save();
   if (swatSlamming(s)) {
-    ctx.strokeStyle = '#ff8cc0';
-    ctx.lineWidth = 12;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(s.x + Math.cos(s.angle) * R * 0.9, s.y + Math.sin(s.angle) * R * 0.9);
-    ctx.lineTo(s.x + Math.cos(s.angle) * (R + 120), s.y + Math.sin(s.angle) * (R + 120));
-    ctx.stroke();
-    ctx.shadowColor = '#ff3d8b';
-    ctx.shadowBlur = 30;
-    ctx.fillStyle = 'rgba(255,61,139,0.92)';
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(80,0,40,0.55)';
-    ctx.lineWidth = 3;
-    for (let g = -R; g <= R; g += 16) {
-      ctx.beginPath();
-      ctx.moveTo(s.x + g, s.y - R);
-      ctx.lineTo(s.x + g, s.y + R);
-      ctx.moveTo(s.x - R, s.y + g);
-      ctx.lineTo(s.x + R, s.y + g);
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.strokeStyle = '#ffd6e8';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, R, 0, Math.PI * 2);
-    ctx.stroke();
+    swatterShape(ctx, s.x, s.y, R, s.angle, 1);
   } else {
     // The impact ring after the slam.
     const k = (after - SWAT.slam) / SWAT.linger;
@@ -576,30 +626,25 @@ function drawSwatter(ctx, s) {
   ctx.restore();
 }
 
+/** A rising ember: a hot ball (the EMBER.radius circle that hits) trailing a flame tail below it. */
 function drawEmber(ctx, e) {
+  const r = EMBER.radius;
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  const trail = ctx.createLinearGradient(e.x, e.y, e.x, e.y + 60);
-  trail.addColorStop(0, 'rgba(255,140,40,0.7)');
-  trail.addColorStop(1, 'rgba(255,60,20,0)');
-  ctx.strokeStyle = trail;
-  ctx.lineWidth = EMBER.radius * 1.3;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(e.x, e.y);
-  ctx.lineTo(e.x - Math.cos(e.wob) * 8, e.y + 60);
-  ctx.stroke();
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.shadowColor = '#ff5a1f';
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = '#ff7a1f';
-  ctx.beginPath();
-  ctx.arc(e.x, e.y, EMBER.radius, 0, Math.PI * 2);
+  ctx.translate(e.x, e.y);
+  ctx.rotate(-Math.cos(e.wob) * 0.15);
+  ctx.scale(1, -1);
+  ctx.shadowColor = '#ff4d1f';
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = 'rgba(255,90,30,0.85)';
+  flamePath(ctx, { x: 0, y: 0, r }, { x: 0, y: -r * 3.4, r: r * 0.2 });
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = '#fff1b0';
+  ctx.fillStyle = '#ffb02e';
+  flamePath(ctx, { x: 0, y: 0, r: r * 0.75 }, { x: 0, y: -r * 2.2, r: r * 0.15 });
+  ctx.fill();
+  ctx.fillStyle = '#fff4c0';
   ctx.beginPath();
-  ctx.arc(e.x, e.y, EMBER.radius * 0.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
