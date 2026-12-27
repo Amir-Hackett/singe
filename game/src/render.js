@@ -1,6 +1,6 @@
 export function drawMoth(ctx, x, y, s, look) {
   // The player: a fat, fuzzy night moth with big eyes, drawn in code. Its head and thorax fill MOTH.bodyRadius.
-  const { flap = 0, tilt = 0, mood = 'calm', heat = 0, lookX = 0, lookY = 0.3, alpha = 1, soot = 0, hotSide = 0, singe = 0 } = look;
+  const { flap = 0, tilt = 0, mood = 'calm', heat = 0, lookX = 0, lookY = 0.3, alpha = 1, soot = 0, hotSide = 0, singe = 0, fire = 0 } = look;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
@@ -56,6 +56,20 @@ export function drawMoth(ctx, x, y, s, look) {
       ctx.fillRect(30, -70, 70, 90);
       ctx.restore();
     }
+    if (fire > 0) {
+      // Glow earned at the edge of bursting: golden fire at both wingtips, bigger with each glow.
+      ctx.save();
+      ctx.shadowColor = '#ffe35c';
+      ctx.shadowBlur = 18 + 6 * fire;
+      ctx.fillStyle = 'rgba(255,227,92,0.9)';
+      const g = 5 + 3 * fire;
+      flamePath(ctx, { x: 80, y: -40, r: g }, { x: 86, y: -40 - g * 2.6, r: g * 0.25 });
+      ctx.fill();
+      ctx.fillStyle = '#fffbe0';
+      flamePath(ctx, { x: 80, y: -40, r: g * 0.5 }, { x: 84, y: -40 - g * 1.6, r: g * 0.15 });
+      ctx.fill();
+      ctx.restore();
+    }
     // Vein lines and the eyespot.
     ctx.strokeStyle = 'rgba(10,90,70,0.35)';
     ctx.lineWidth = 1.6;
@@ -67,15 +81,11 @@ export function drawMoth(ctx, x, y, s, look) {
     ctx.stroke();
     ctx.fillStyle = '#ff5fa8';
     ctx.beginPath();
-    ctx.arc(50, -18, 10, 0, Math.PI * 2);
+    ctx.arc(52, -18, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#2a0b4a';
     ctx.beginPath();
-    ctx.arc(51, -18, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(48, -21, 2.2, 0, Math.PI * 2);
+    ctx.arc(52.5, -18, 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -262,7 +272,7 @@ export function drawWorld(ctx, run, clock, opts = {}) {
     const m = run.moth;
     const blink = m.safe > 0 && !run.over && Math.floor(m.safe * 12) % 2 === 0;
     const heat = Math.min(1, run.heat);
-    drawMoth(ctx, m.x, m.y, MOTH.scale, { flap: m.flap, tilt: m.tilt, mood: run.over && run.lives <= 0 ? 'hurt' : m.mood, heat, lookX: m.lookX, lookY: m.lookY, alpha: blink ? 0.35 : 1, soot: run.over && run.lives <= 0 ? 0.6 : 0, hotSide: m.lookX >= 0 ? 1 : -1, singe: Math.max(0, (heat - 0.45) / 0.55) });
+    drawMoth(ctx, m.x, m.y, MOTH.scale, { flap: m.flap, tilt: m.tilt, mood: run.over && run.lives <= 0 ? 'hurt' : m.mood, heat, lookX: m.lookX, lookY: m.lookY, alpha: blink ? 0.35 : 1, soot: run.over && run.lives <= 0 ? 0.6 : 0, hotSide: m.lookX >= 0 ? 1 : -1, singe: Math.max(0, (heat - 0.45) / 0.55), fire: run.glow });
   }
   for (const s of run.hz.swats) if (s.slammed) drawSwatter(ctx, s);
   drawGroundFire(ctx, run, clock);

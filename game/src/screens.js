@@ -19,8 +19,20 @@ export function drawHud(ctx, run, clock) {
   big(ctx, score, 32, 90, 60, 'left', '#ffffff', '#ff8a1f');
   ctx.font = `900 60px ${FONT}`;
   const sw = ctx.measureText(score).width;
-  const mult = multiplier(run.heat);
-  badge(ctx, Math.max(200, 32 + sw + 52), 70, 38, `x${mult}`, mult >= 4 ? '#ff5a1f' : mult >= 2 ? '#ff9a1f' : '#9a6bd6');
+  const mult = multiplier(run.heat, run.glow);
+  const bx0 = Math.max(200, 32 + sw + 52);
+  badge(ctx, bx0, 70, 38, `x${mult}`, mult >= 4 ? '#ff5a1f' : mult >= 2 ? '#ff9a1f' : '#9a6bd6');
+  // Glow earned: one small flame per glow, beside the multiplier it props up.
+  for (let i = 0; i < run.glow; i++) {
+    const gx = bx0 + 62 + i * 30;
+    ctx.save();
+    ctx.shadowColor = '#ffe35c';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffe35c';
+    flamePath(ctx, { x: gx, y: 80, r: 11 }, { x: gx, y: 52, r: 3 });
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Seconds left.
   const left = Math.max(0, Math.ceil(RUN_SECONDS - run.t - 1e-9));
@@ -87,7 +99,7 @@ export function drawHud(ctx, run, clock) {
 
 import { SKY } from './moth.js';
 import { HAZARD_KINDS } from './hazards.js';
-import { MAX_MULT, multiplier } from './scoring.js';
+import { GLOW, MAX_MULT, multiplier } from './scoring.js';
 import { PHASES } from './phases.js';
 import { LIVES, RUN_SECONDS } from './run.js';
 import { drawFlame, drawMoth, drawNight, drawWorld, flamePath } from './render.js';
@@ -192,7 +204,7 @@ export function drawGameOver(ctx, run, clock) {
     ['SCORE', Math.floor(run.score).toLocaleString('en-US'), '#ffd23f'],
     [run.newBest ? 'NEW BEST!' : 'BEST', run.best.toLocaleString('en-US'), run.newBest ? '#7dffd8' : '#ffffff'],
     ['RANK', rank.name, rank.color],
-    ['TOP HEAT', `x${run.topMult}`, '#ff8a1f'],
+    ['GLOW EARNED', `${run.glow} OF ${GLOW.max}`, '#ffe35c'],
     ['LONGEST BASK', `${run.longestChain.toFixed(1)}s`, '#ffb35c'],
     ['CLOSE CALLS', String(run.closeCalls), '#7dffd8'],
   ];
@@ -218,7 +230,7 @@ export function drawGameOver(ctx, run, clock) {
   });
   stars(ctx, SKY.w / 2, 548, rank.stars);
   // The moth itself: singed and X-eyed if the fire won, beaming if it lasted the night.
-  drawMoth(ctx, 215, 598, 1.45, { flap: 1.1, tilt: survived ? 0.08 : -0.18, mood: survived ? 'bask' : 'hurt', heat: survived ? 0.3 : 0.9, soot: survived ? 0 : 0.55, lookY: 0.3 });
+  drawMoth(ctx, 215, 598, 1.45, { flap: 1.1, tilt: survived ? 0.08 : -0.18, mood: survived ? 'bask' : 'hurt', heat: survived ? 0.3 : 0.9, soot: survived ? 0 : 0.55, lookY: 0.3, fire: run.glow });
   label(ctx, `PHASE REACHED: ${PHASES[run.phase].name}`, SKY.w / 2, 600, 'center', '#ffffff');
   const on = Math.floor(clock * 2.2) % 2 === 0;
   big(ctx, 'PRESS ENTER TO FLY AGAIN', SKY.w / 2, 668, 40, 'center', on ? '#ffffff' : '#ffe0a0', '#ff8a1f');

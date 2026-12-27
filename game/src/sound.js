@@ -1,5 +1,5 @@
 // Sound effects, made in code with Web Audio: nothing starts until the first key press, and M mutes.
-export const SOUND_EFFECTS = ['bask crackle', 'close-call chirp', 'hit crunch', 'zapper charge', 'zap', 'swatter aim', 'swat', 'phase fanfare', 'game over'];
+export const SOUND_EFFECTS = ['bask crackle', 'close-call chirp', 'hit crunch', 'zapper charge', 'zap', 'swatter aim', 'swat', 'phase fanfare', 'game over', 'glow chime'];
 
 /** Starts the audio on the first key press (browsers allow sound only after one). */
 export function startSound() {
@@ -41,6 +41,10 @@ export function playEvents(events) {
       tone(140, 0.4, 'sawtooth', 0.25, 50);
     } else if (e === 'charge') tone(220, 0.9, 'sawtooth', 0.05, 880);
     else if (e === 'zap') noise(0.35, 0.25, 6000);
+    else if (e === 'glow') {
+      tone(784, 0.14, 'triangle', 0.14, 1568);
+      later(0.1, () => tone(1175, 0.3, 'triangle', 0.12, 2350));
+    }
     else if (e === 'aim') tone(880, 0.08, 'sine', 0.08, 700);
     else if (e === 'swat') {
       noise(0.12, 0.45, 900);

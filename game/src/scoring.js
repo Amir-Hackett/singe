@@ -7,7 +7,8 @@ export function baskInFlames(run, dt) {
     payBank(run);
     return 0;
   }
-  const mult = multiplier(run.heat);
+  const mult = multiplier(run.heat, run.glow);
+  if (run.heat >= (MAX_MULT - 1) / MAX_MULT) earnGlow(run, dt);
   run.heat += HEAT.gain * (0.3 + 0.7 * best) * run.heatScale * dt;
   const points = BASK_POINTS * best * mult * dt;
   run.score += points;
@@ -28,8 +29,25 @@ export const MAX_MULT = 5;
 export const BASK_POINTS = 120;
 export const CLOSE_CALL_POINTS = 250;
 
-export function multiplier(heat) {
-  return Math.min(MAX_MULT, 1 + Math.floor(Math.max(0, heat) * MAX_MULT));
+/** The reward for risk: every GLOW.every seconds basked at x5, one step from bursting, earns a glow (up to GLOW.max). */
+export const GLOW = { every: 1.5, max: 3 };
+
+/** The heat multiplier, x1 to x5; each glow earned keeps it from ever falling below one step higher, for the rest of the run. */
+export function multiplier(heat, glow = 0) {
+  const fromHeat = Math.min(MAX_MULT, 1 + Math.floor(Math.max(0, heat) * MAX_MULT));
+  return Math.max(fromHeat, Math.min(MAX_MULT - 1, 1 + glow));
+}
+
+function earnGlow(run, dt) {
+  if (run.glow >= GLOW.max) return;
+  run.edgeTime += dt;
+  if (run.edgeTime < GLOW.every) return;
+  run.edgeTime -= GLOW.every;
+  run.glow++;
+  run.events.push('glow');
+  popup(run, run.moth.x, run.moth.y, `GLOW ${run.glow}: NEVER BELOW x${1 + run.glow}`, '#ffe35c', 32);
+  run.flash = Math.max(run.flash, 0.3);
+  run.flashColor = '#ffe35c';
 }
 
 import { MOTH } from './moth.js';
@@ -50,7 +68,7 @@ export function coolDown(run, dt) {
 
 /** A close call: the hazard missed by less than CLOSE pixels. Pays more the hotter you are. */
 export function closeCall(run, x, y, what) {
-  const mult = multiplier(run.heat);
+  const mult = multiplier(run.heat, run.glow);
   const points = CLOSE_CALL_POINTS * mult;
   run.score += points;
   run.closeCalls++;
@@ -63,7 +81,7 @@ export function closeCall(run, x, y, what) {
 function payBank(run) {
   // Small change is scored but not announced: a popup only when the bask was worth reading about.
   if (run.bank >= 25) {
-    const mult = multiplier(run.heat);
+    const mult = multiplier(run.heat, run.glow);
     const word = run.bankHeat > 0.75 ? 'SCORCHING' : run.bankHeat > 0.4 ? 'TOASTY' : 'WARM';
     popup(run, run.moth.x, run.moth.y - 58, `+${Math.round(run.bank)} ${word} x${mult}`, '#ffd23f', word === 'SCORCHING' ? 32 : 26);
     run.events.push('bask');
